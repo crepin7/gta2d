@@ -661,10 +661,20 @@ class FloatingText:
     Each instance rises (or moves) and fades out over its lifetime.
     """
 
-    def __init__(self, font: Optional[pygame.font.Font] = None, max_items: int = 64) -> None:
+    def __init__(self, x=None, y=None, text=None, color=None, lifetime=None,
+                 font: Optional[pygame.font.Font] = None, max_items: int = 64) -> None:
         self._items: List[_FloatingTextInstance] = []
         self._font = font or pygame.font.SysFont("arial", 16, bold=True)
         self._max = max_items
+        # Backward-compatible: allow FloatingText(x, y, text, color, lifetime)
+        if x is not None and y is not None and text is not None:
+            self.spawn(
+                text=text,
+                x=x, y=y,
+                color=color or (255, 255, 255),
+                vy=-60.0,
+                life=lifetime or 1.0,
+            )
 
     # -- public API ---------------------------------------------------------
 
