@@ -666,6 +666,7 @@ class FloatingText:
         self._items: List[_FloatingTextInstance] = []
         self._font = font or pygame.font.SysFont("arial", 16, bold=True)
         self._max = max_items
+        self.alive = True  # Backward compatibility
         # Backward-compatible: allow FloatingText(x, y, text, color, lifetime)
         if x is not None and y is not None and text is not None:
             self.spawn(
@@ -675,6 +676,35 @@ class FloatingText:
                 vy=-60.0,
                 life=lifetime or 1.0,
             )
+
+    def update(self, dt: float) -> None:
+        """Update all floating texts (backward compat)."""
+        # Update items and remove dead ones
+        for item in self._items:
+            item.life -= dt / 1000.0
+            item.y += item.vy * (dt / 1000.0)
+            item.vy *= 1.0 - 1.5 * (dt / 1000.0)
+        self._items = [i for i in self._items if i.life > 0]
+        if not self._items:
+            self.alive = False
+
+    def draw(self, surface: pygame.Surface, camera=None) -> None:
+        """Draw all floating texts (backward compat)."""
+        if isinstance(camera, tuple):
+            cx, cy = camera
+        elif camera is not None:
+            cx, cy = camera.get_offset()
+        else:
+            cx, cy = 0, 0
+        for item in self._items:
+            if item.life <= 0:
+                continue
+            alpha = max(0, min(255, int(255 * (item.life / item.max_life))))
+            txt_surf = item.font.render(item.text, True, item.color)
+            if alpha < 255:
+                txt_surf.set_alpha(alpha)
+            rect = txt_surf.get_rect(center=(int(item.x - cx), int(item.y - cy)))
+            surface.blit(txt_surf, rect)
 
     # -- public API ---------------------------------------------------------
 
